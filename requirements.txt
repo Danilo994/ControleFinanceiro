@@ -1,0 +1,8 @@
+streamlit>=1.50,<2
+sqlalchemy>=2.0,<3
+pyodbc>=5.1
+alembic>=1.13
+pandas>=2.2
+plotly>=5.24
+bcrypt>=4.2
+python-dotenv>=1.0
