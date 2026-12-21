@@ -1,0 +1,4 @@
+# Mantém LF mesmo quando o repositório é clonado no Windows (scripts rodam no Linux do container)
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf

@@ -71,7 +71,9 @@ Arquitetura: **SQL Server instalado direto no Windows** + **app em Docker dentro
 
 ### 1. SQL Server
 1. Instale o **SQL Server 2022 Express** (ou Developer) e o **SSMS**.
-2. *SQL Server Configuration Manager* → Protocolos → habilite **TCP/IP** (porta 1433) e reinicie o serviço.
+2. *SQL Server Configuration Manager* → *SQL Server Network Configuration* → Protocolos → habilite **TCP/IP**.
+   Nas propriedades do TCP/IP, aba *IP Addresses*, seção **IPAll**: apague *TCP Dynamic Ports* e
+   coloque **TCP Port = 1433** (o Express usa porta dinâmica por padrão). Reinicie o serviço do SQL Server.
 3. SSMS → propriedades do servidor → Segurança → **SQL Server and Windows Authentication mode**.
 4. Crie o banco e um login para o app:
    ```sql
@@ -81,7 +83,16 @@ Arquitetura: **SQL Server instalado direto no Windows** + **app em Docker dentro
    CREATE USER financas_app FOR LOGIN financas_app;
    ALTER ROLE db_owner ADD MEMBER financas_app;
    ```
-5. Firewall: libere a porta **1433** apenas para a rede local (ou só para o WSL).
+5. Firewall (PowerShell como Administrador), liberando só para a rede local:
+   ```powershell
+   New-NetFirewallRule -DisplayName "SQL Server 1433 (rede local)" -Direction Inbound -Protocol TCP -LocalPort 1433 -RemoteAddress LocalSubnet -Action Allow -Profile Any
+   ```
+6. IP fixo: de preferência faça uma **reserva de DHCP** no roteador para o MAC do notebook;
+   ou configure manualmente um IP fora da faixa do DHCP (ex.: `192.168.29.200`).
+7. Notebook como servidor: não suspender com a tampa fechada nem por inatividade:
+   ```powershell
+   powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0; powercfg /change standby-timeout-ac 0; powercfg /setactive SCHEME_CURRENT
+   ```
 
 ### 2. WSL2 + Docker Engine
 ```powershell
@@ -126,6 +137,38 @@ O compose usa `restart: unless-stopped`. Para o WSL subir no boot, crie uma tare
 ```
 wsl.exe -d Ubuntu -u root -- service docker start
 ```
+
+### Alternativa: Docker Desktop (para ver e gerenciar pela interface)
+
+> Docker Desktop **não é oficialmente suportado em Windows Server** e só inicia **depois que
+> alguém faz login** no Windows: após uma queda de energia/reinício, o app fica fora do ar até o
+> login (a menos que o Windows faça logon automático). Se preferir que suba sozinho, mantenha o
+> Docker Engine no WSL e use o Portainer para ter interface.
+
+1. **Use um Docker só.** No Ubuntu (WSL), pare o app e desinstale o Docker Engine que estava lá,
+   para não conflitar com o do Docker Desktop (as duas engines disputariam a porta 8501):
+   ```bash
+   cd ~/ControleFinanceiro && docker compose down
+   sudo apt-get purge -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+   ```
+   Remova também a tarefa agendada `service docker start` criada no passo 4, se existir.
+2. Docker Desktop → *Settings*:
+   - *General* → marque **Use the WSL 2 based engine** e **Start Docker Desktop when you sign in**.
+   - *Resources* → *WSL integration* → ative o **Ubuntu** (opcional, para usar `docker` dentro do WSL).
+3. Suba o app pelo **PowerShell** (ou pelo Ubuntu com a integração ativa):
+   ```powershell
+   git clone https://github.com/<seu-usuario>/ControleFinanceiro.git C:\ControleFinanceiro
+   cd C:\ControleFinanceiro
+   copy .env.example .env    # edite: DB_HOST=host.docker.internal (ou o IP fixo), DB_USER, DB_PASSWORD...
+   docker compose up -d --build app
+   ```
+   O container aparece em *Containers* no Docker Desktop (logs, reiniciar, parar).
+   Com `restart: unless-stopped`, ele volta sozinho sempre que o Docker Desktop iniciar.
+4. Firewall: com o Docker Desktop a porta 8501 é publicada pelo Windows; se o acesso pela rede
+   falhar, libere-a:
+   ```powershell
+   New-NetFirewallRule -DisplayName "Controle Financeiro 8501" -Direction Inbound -Protocol TCP -LocalPort 8501 -RemoteAddress LocalSubnet -Action Allow -Profile Any
+   ```
 
 ### 5. Backup
 O Express não tem SQL Agent; agende no Windows (diariamente) um `.bat`:
