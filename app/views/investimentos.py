@@ -37,6 +37,7 @@ with st.expander("Novo investimento", expanded=False, icon=":material/add:"):
                         inv_service.add_movement(s, inv.id, date=first_date, kind=MOV_DEPOSIT, amount=first_amount)
                     if current_balance > 0:
                         inv_service.set_balance(s, inv.id, date=dt.date.today(), balance=current_balance)
+                ui.reset_selection("inv_table")
                 st.toast("Investimento criado.", icon="✅")
             except ValueError as e:
                 st.error(str(e))
@@ -76,7 +77,7 @@ df = pd.DataFrame(
 )
 st.caption("Clique numa linha para registrar aporte/resgate, atualizar saldo ou editar.")
 event = st.dataframe(df, hide_index=True, width="stretch", on_select="rerun",
-                     selection_mode="single-row", key="inv_table")
+                     selection_mode="single-row", key=ui.table_key("inv_table", show_inactive))
 if not event.selection.rows:
     st.stop()
 
@@ -161,6 +162,7 @@ with tab_edit:
                 with session_scope() as s:
                     inv_service.save_investment(s, name=name, type=inv_type, institution=institution, notes=notes,
                                                 active=active, investment_id=inv.id)
+                ui.reset_selection("inv_table")
                 st.toast("Investimento atualizado.", icon="✅")
                 st.rerun()
             except ValueError as e:
@@ -171,5 +173,6 @@ with tab_edit:
         if st.button("Excluir", disabled=not confirm, icon=":material/delete:", key=f"inv_del_{inv.id}"):
             with session_scope() as s:
                 inv_service.delete_investment(s, inv.id)
+            ui.reset_selection("inv_table")
             st.toast("Investimento excluído.", icon="🗑️")
             st.rerun()

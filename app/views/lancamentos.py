@@ -49,6 +49,7 @@ with st.expander("Novo lançamento", expanded=False, icon=":material/add:"):
                         installments=int(installments), notes=notes,
                     )
                 msg = f"{len(created)} parcelas criadas." if len(created) > 1 else "Lançamento salvo."
+                ui.reset_selection("tx_table")
                 st.toast(msg, icon="✅")
             except ValueError as e:
                 st.error(str(e))
@@ -113,7 +114,7 @@ event = st.dataframe(
         "Data": st.column_config.DateColumn(format="DD/MM/YYYY"),
         "Valor": st.column_config.TextColumn(width="small"),
     },
-    key=f"tx_table_{year}_{month}",
+    key=ui.table_key("tx_table", year, month, filter_kind, filter_cat),
 )
 
 selected = event.selection.rows
@@ -150,6 +151,7 @@ with st.form(f"edit_tx_{tx.id}"):
                     s, tx.id, description=description, amount=amount, date=date, category_id=category_id,
                     payment_method_id=pm_id, notes=notes, apply_to_group=apply_group,
                 )
+            ui.reset_selection("tx_table")
             st.toast("Lançamento atualizado.", icon="✅")
             st.rerun()
         except ValueError as e:
@@ -166,5 +168,6 @@ with st.container(border=True):
     if st.button("Excluir", type="secondary", disabled=not confirm, icon=":material/delete:", key=f"del_{tx.id}"):
         with session_scope() as s:
             n = tx_service.delete_transaction(s, tx.id, whole_group=whole_group)
+        ui.reset_selection("tx_table")
         st.toast(f"{n} lançamento(s) excluído(s).", icon="🗑️")
         st.rerun()

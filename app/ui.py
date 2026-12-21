@@ -17,6 +17,19 @@ def kind_label(kind: str) -> str:
     return KIND_LABELS.get(kind, kind)
 
 
+def table_key(base: str, *parts) -> str:
+    """Chave da tabela com seleção. Inclui os filtros e uma versão: quando a lista muda
+    (filtro, salvar, excluir), a chave muda e a seleção é limpa, em vez de a mesma
+    posição passar a apontar para outro registro."""
+    version = st.session_state.get(f"_{base}_version", 0)
+    return "_".join(str(p) for p in (base, *parts, version))
+
+
+def reset_selection(base: str) -> None:
+    """Limpa a seleção da tabela `base` (chamar depois de salvar/excluir/criar)."""
+    st.session_state[f"_{base}_version"] = st.session_state.get(f"_{base}_version", 0) + 1
+
+
 def month_picker(key: str) -> tuple[int, int]:
     """Seletor de mês/ano. O mês escolhido é compartilhado entre as páginas."""
     today = dt.date.today()

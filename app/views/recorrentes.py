@@ -52,6 +52,7 @@ with st.expander("Nova recorrência", expanded=False, icon=":material/add:"):
                         payment_method_id=pm_id, day_of_month=int(day), start_date=start, end_date=end,
                     )
                 _regenerate()
+                ui.reset_selection("rec_table")
                 st.toast("Recorrência criada.", icon="✅")
             except ValueError as e:
                 st.error(str(e))
@@ -86,7 +87,7 @@ df = pd.DataFrame(
 )
 st.caption("Clique numa linha para editar, pausar ou excluir.")
 event = st.dataframe(df, hide_index=True, width="stretch", on_select="rerun",
-                     selection_mode="single-row", key="rec_table")
+                     selection_mode="single-row", key=ui.table_key("rec_table"))
 if not event.selection.rows:
     st.stop()
 
@@ -117,6 +118,7 @@ with st.form(f"edit_rec_{rec.id}"):
                     payment_method_id=pm_id, day_of_month=int(day), end_date=end, active=active_flag,
                 )
             _regenerate()
+            ui.reset_selection("rec_table")
             st.toast("Recorrência atualizada.", icon="✅")
             st.rerun()
         except ValueError as e:
@@ -133,5 +135,6 @@ with st.container(border=True):
     if st.button("Excluir", disabled=not confirm, icon=":material/delete:", key=f"rec_del_{rec.id}"):
         with session_scope() as s:
             rec_service.delete_recurrence(s, rec.id, delete_from=remove_from)
+        ui.reset_selection("rec_table")
         st.toast("Recorrência excluída.", icon="🗑️")
         st.rerun()
