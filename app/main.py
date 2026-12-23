@@ -103,6 +103,7 @@ nav = st.navigation(
         st.Page(PAGES_DIR / "lancamentos.py", title="Lançamentos", icon=":material/receipt_long:"),
         st.Page(PAGES_DIR / "recorrentes.py", title="Recorrentes", icon=":material/autorenew:"),
         st.Page(PAGES_DIR / "investimentos.py", title="Investimentos", icon=":material/savings:"),
+        st.Page(PAGES_DIR / "importar.py", title="Importar extrato", icon=":material/upload_file:"),
         st.Page(PAGES_DIR / "configuracoes.py", title="Configurações", icon=":material/settings:"),
     ]
 )

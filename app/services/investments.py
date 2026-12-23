@@ -169,20 +169,22 @@ def delete_investment(session: Session, inv_id: int) -> None:
 
 
 def add_movement(session: Session, inv_id: int, *, date: dt.date, kind: str,
-                 amount: Decimal | float, notes: str | None = None) -> InvestmentMovement:
+                 amount: Decimal | float, notes: str | None = None,
+                 import_id: int | None = None) -> InvestmentMovement:
     amount = to_money(amount)
     if kind not in MOVEMENT_KINDS:
         raise ValueError("Tipo de movimentação inválido.")
     if amount <= 0:
         raise ValueError("O valor deve ser maior que zero.")
     mov = InvestmentMovement(investment_id=inv_id, date=date, kind=kind, amount=amount,
-                             notes=(notes or "").strip() or None)
+                             notes=(notes or "").strip() or None, import_id=import_id)
     session.add(mov)
     session.flush()
     return mov
 
 
-def set_balance(session: Session, inv_id: int, *, date: dt.date, balance: Decimal | float) -> InvestmentSnapshot:
+def set_balance(session: Session, inv_id: int, *, date: dt.date, balance: Decimal | float,
+                import_id: int | None = None) -> InvestmentSnapshot:
     """Informa o saldo do investimento numa data (substitui se já houver um nessa data)."""
     balance = to_money(balance)
     if balance < 0:
@@ -196,6 +198,8 @@ def set_balance(session: Session, inv_id: int, *, date: dt.date, balance: Decima
         snap = InvestmentSnapshot(investment_id=inv_id, date=date)
         session.add(snap)
     snap.balance = balance
+    if import_id is not None:
+        snap.import_id = import_id
     session.flush()
     return snap
 

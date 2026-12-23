@@ -94,6 +94,23 @@ class Recurrence(Base):
     payment_method: Mapped[PaymentMethod | None] = relationship()
 
 
+class StatementImport(Base):
+    """Um extrato importado (para não importar o mesmo período duas vezes e poder desfazer)."""
+
+    __tablename__ = "statement_imports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bank: Mapped[str] = mapped_column(String(20))
+    account: Mapped[str] = mapped_column(String(40))
+    holder: Mapped[str] = mapped_column(String(120))
+    period_start: Mapped[dt.date] = mapped_column(Date)
+    period_end: Mapped[dt.date] = mapped_column(Date)
+    opening_balance: Mapped[Decimal] = mapped_column(MONEY)
+    closing_balance: Mapped[Decimal] = mapped_column(MONEY)
+    file_sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class Transaction(Base):
     """Uma despesa ou receita. Parcelas de uma compra compartilham `installment_group`."""
 
@@ -124,6 +141,7 @@ class Transaction(Base):
     installment_number: Mapped[int | None] = mapped_column(Integer)
     installment_total: Mapped[int | None] = mapped_column(Integer)
     notes: Mapped[str | None] = mapped_column(String(500))
+    import_id: Mapped[int | None] = mapped_column(ForeignKey("statement_imports.id", ondelete="SET NULL"))
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
 
     category: Mapped[Category] = relationship()
@@ -132,6 +150,15 @@ class Transaction(Base):
 
 class Investment(Base):
     __tablename__ = "investments"
+    __table_args__ = (
+        Index(
+            "ux_investments_account_key",
+            "account_key",
+            unique=True,
+            mssql_where=text("account_key IS NOT NULL"),
+            sqlite_where=text("account_key IS NOT NULL"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(80))
@@ -139,6 +166,8 @@ class Investment(Base):
     institution: Mapped[str | None] = mapped_column(String(60))
     notes: Mapped[str | None] = mapped_column(String(500))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Identifica investimentos criados pelo importador: "itau:0001/12345-6", "ticker:BBAS3"...
+    account_key: Mapped[str | None] = mapped_column(String(60))
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
 
     movements: Mapped[list[InvestmentMovement]] = relationship(
@@ -162,6 +191,7 @@ class InvestmentMovement(Base):
     kind: Mapped[str] = mapped_column(String(10))
     amount: Mapped[Decimal] = mapped_column(MONEY)
     notes: Mapped[str | None] = mapped_column(String(500))
+    import_id: Mapped[int | None] = mapped_column(ForeignKey("statement_imports.id", ondelete="SET NULL"))
 
     investment: Mapped[Investment] = relationship(back_populates="movements")
 
@@ -176,5 +206,6 @@ class InvestmentSnapshot(Base):
     investment_id: Mapped[int] = mapped_column(ForeignKey("investments.id", ondelete="CASCADE"))
     date: Mapped[dt.date] = mapped_column(Date)
     balance: Mapped[Decimal] = mapped_column(MONEY)
+    import_id: Mapped[int | None] = mapped_column(ForeignKey("statement_imports.id", ondelete="SET NULL"))
 
     investment: Mapped[Investment] = relationship(back_populates="snapshots")

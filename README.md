@@ -16,6 +16,7 @@ para onde vai o dinheiro e onde ele está.
 | **Recorrentes** | Aluguel, assinaturas, salário... geram lançamentos automaticamente até o fim do mês atual |
 | **Investimentos** | Aportes, resgates e **saldo informado manualmente**. Rendimento = saldo − (aportes − resgates) |
 | **Configurações** | Categorias (com cor), formas de pagamento, troca de senha |
+| **Importar extrato** | Lê o PDF do extrato (Itaú conta corrente, Nubank conta), mostra uma prévia e importa: não duplica o que já foi lançado, corrige data/valor divergentes, ignora transferências entre suas contas, leva o rendimento da conta para o saldo da conta e transforma compras de ações/FIIs em aportes. Cada importação pode ser desfeita |
 
 Login com usuário/senha (bcrypt) e opção "manter conectado" (cookie assinado, 30 dias).
 
@@ -191,6 +192,7 @@ app/
   main.py          # login + navegação
   views/           # páginas (painel, lançamentos, recorrentes, investimentos, configurações)
   services/        # regras de negócio (parcelas, recorrências, saldo de investimentos, painel)
+  importers/       # leitores de extrato em PDF (Itaú, Nubank)
   models.py        # tabelas
   auth.py          # senha bcrypt + token "manter conectado"
   bootstrap.py     # cria banco, migra e faz seed antes do Streamlit

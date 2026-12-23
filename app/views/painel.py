@@ -137,7 +137,7 @@ if not positions:
     st.info("Cadastre seus investimentos na página **Investimentos** para ver a alocação aqui.")
 else:
     k4, k5, k6 = st.columns(3)
-    k4.metric("Patrimônio investido", brl(patrimony), border=True)
+    k4.metric("Patrimônio", brl(patrimony), border=True, help="Saldo das contas importadas + investimentos")
     k5.metric("Valor aportado (líquido)", brl(invested), border=True)
     k6.metric("Rendimento acumulado", brl(patrimony - invested), border=True,
               delta=pct((patrimony - invested) / invested) if invested else None)

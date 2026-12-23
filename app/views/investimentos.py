@@ -54,7 +54,7 @@ if not positions:
 total_invested = sum((p.invested for p in positions if p.active), 0)
 total_balance = sum((p.balance for p in positions if p.active), 0)
 m1, m2, m3 = st.columns(3)
-m1.metric("Patrimônio investido", brl(total_balance))
+m1.metric("Patrimônio", brl(total_balance))
 m2.metric("Valor aportado (líquido)", brl(total_invested))
 m3.metric("Rendimento", brl(total_balance - total_invested),
           delta=pct((total_balance - total_invested) / total_invested) if total_invested else None)
